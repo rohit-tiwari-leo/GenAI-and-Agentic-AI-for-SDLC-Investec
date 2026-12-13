@@ -1,0 +1,16 @@
+{
+  "correlationId": "demo-2026-001",
+  "issueId": "ISSUE-42",
+  "commitSha": "0123456789abcdef0123456789abcdef01234567",
+  "specPath": "docs/spec.md",
+  "patchPath": "patches/issue-42.diff",
+  "testSummary": {
+    "passed": 18,
+    "failed": 0,
+    "branchCoveragePct": null
+  },
+  "reviewVerdict": "PASS",
+  "humanApproved": false,
+  "approvedBy": null,
+  "retryCount": 0
+}

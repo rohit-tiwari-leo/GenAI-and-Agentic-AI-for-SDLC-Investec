@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OrderRefund SDLC Handoff",
+  "type": "object",
+  "required": ["correlationId", "issueId", "commitSha", "specPath", "testSummary", "reviewVerdict", "humanApproved"],
+  "properties": {
+    "correlationId": { "type": "string", "minLength": 1 },
+    "issueId": { "type": "string", "minLength": 1 },
+    "commitSha": { "type": "string", "minLength": 7 },
+    "specPath": { "type": "string", "const": "docs/spec.md" },
+    "patchPath": { "type": ["string", "null"] },
+    "testSummary": {
+      "type": "object",
+      "required": ["passed", "failed"],
+      "properties": {
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "branchCoveragePct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+      },
+      "additionalProperties": false
+    },
+    "reviewVerdict": { "enum": ["PASS", "CHANGES_REQUESTED", "BLOCKED"] },
+    "humanApproved": { "type": "boolean" },
+    "approvedBy": { "type": ["string", "null"] },
+    "retryCount": { "type": "integer", "minimum": 0, "maximum": 2 }
+  },
+  "additionalProperties": false
+}

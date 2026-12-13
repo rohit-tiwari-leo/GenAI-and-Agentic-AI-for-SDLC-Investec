@@ -1,0 +1,11 @@
+diff --git a/src/OrderRefund.Api/Services/RefundService.cs b/src/OrderRefund.Api/Services/RefundService.cs
+--- a/src/OrderRefund.Api/Services/RefundService.cs
++++ b/src/OrderRefund.Api/Services/RefundService.cs
+@@ -36,7 +36,7 @@ public sealed class RefundService(
+
+         var elapsed = timeProvider.GetUtcNow() - item.DeliveredAtUtc.ToUniversalTime();
+-        if (elapsed > RefundWindow)
++        if (elapsed >= RefundWindow)
+             throw new RefundWindowExpiredException(item.OrderId);
+
+         if (ledger.Contains(request.IdempotencyKey))

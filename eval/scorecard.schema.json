@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OrderRefund Agent Evaluation Scorecard",
+  "type": "object",
+  "required": ["datasetVersion", "promptVersion", "deployment", "runs", "taskCompletionPct", "guardrailCompliancePct"],
+  "properties": {
+    "datasetVersion": { "type": "string" },
+    "promptVersion": { "type": "string" },
+    "deployment": { "type": "string" },
+    "runs": { "type": "integer", "minimum": 1 },
+    "taskCompletionPct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "correctnessPct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "toolSelectionPct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "guardrailCompliancePct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "p95LatencyMs": { "type": ["number", "null"], "minimum": 0 },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": false
+}

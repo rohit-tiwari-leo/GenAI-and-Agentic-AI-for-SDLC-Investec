@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:5000
+
+### Health
+GET {{baseUrl}}/health
+
+### Standard refund — expected 200, 15% fee
+POST {{baseUrl}}/api/refunds
+Content-Type: application/json
+
+{
+  "orderId": "ORD-1001",
+  "itemId": "ITEM-1",
+  "quantity": 1,
+  "isDefective": false,
+  "idempotencyKey": "demo-standard-001"
+}
+
+### Defective item — expected 200, zero fee
+POST {{baseUrl}}/api/refunds
+Content-Type: application/json
+
+{
+  "orderId": "ORD-1001",
+  "itemId": "ITEM-1",
+  "quantity": 1,
+  "isDefective": true,
+  "idempotencyKey": "demo-defective-001"
+}
+
+### Digital item — expected 422
+POST {{baseUrl}}/api/refunds
+Content-Type: application/json
+
+{
+  "orderId": "ORD-1004",
+  "itemId": "ITEM-4",
+  "quantity": 1,
+  "isDefective": false,
+  "idempotencyKey": "demo-digital-001"
+}
+
+### Final-sale item — expected 422
+POST {{baseUrl}}/api/refunds
+Content-Type: application/json
+
+{
+  "orderId": "ORD-1005",
+  "itemId": "ITEM-5",
+  "quantity": 1,
+  "isDefective": false,
+  "idempotencyKey": "demo-final-sale-001"
+}
+
+### Invalid quantity — expected 400
+POST {{baseUrl}}/api/refunds
+Content-Type: application/json
+
+{
+  "orderId": "ORD-1001",
+  "itemId": "ITEM-1",
+  "quantity": 0,
+  "isDefective": false,
+  "idempotencyKey": "demo-invalid-001"
+}
