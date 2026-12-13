@@ -1,0 +1,127 @@
+@page "/refunds"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager Navigation
+@inject IRefundService RefundService
+<PageTitle>Process refund · OrderRefund</PageTitle>
+<div class="page-wrap">
+    <div class="page-heading"><div><div class="eyebrow">REFUND OPERATIONS</div><h1>Process a refund</h1><p class="subheading">Review the request, understand the financial impact and submit for policy evaluation.</p></div><span class="step-label"><span>1</span> Request details <i>→</i> <span>2</span> Decision</span></div>
+    <div class="refund-layout">
+        <section class="panel form-panel">
+            <div class="panel-head"><div><h2>Refund request</h2><p>All fields are required unless marked optional.</p></div><span class="form-number">01</span></div>
+            <div class="form-grid">
+                <label>Order ID
+                    <select @bind="OrderId" @bind:after="OrderChanged">
+                        <option value="ORD-1001">ORD-1001 · Standard item</option>
+                        <option value="ORD-1002">ORD-1002 · Standard item</option>
+                        <option value="ORD-1003">ORD-1003 · Standard item</option>
+                        <option value="ORD-1004">ORD-1004 · Digital item</option>
+                        <option value="ORD-1005">ORD-1005 · Final-sale item</option>
+                    </select>
+                </label>
+                <label>Item ID
+                    <input value="@ItemId" readonly />
+                </label>
+                <label>Refund quantity
+                    <input type="number" min="1" max="@MaxQuantity" @bind="Quantity" />
+                    <small>Purchased quantity: @MaxQuantity</small>
+                </label>
+                <label>Idempotency key
+                    <input @bind="IdempotencyKey" />
+                    <small>Unique key prevents duplicate processing.</small>
+                </label>
+            </div>
+            <div class="toggle-card"><div><b>Is the item defective?</b><small>Defective items are not charged a restocking fee.</small></div><label class="switch"><input type="checkbox" @bind="IsDefective" /><span></span></label></div>
+            <div class="form-actions"><button class="primary-btn" @onclick="Submit" disabled="@IsSubmitting">@((IsSubmitting) ? "Evaluating..." : "Evaluate and submit refund →")</button><button class="secondary-btn" @onclick="Reset">Reset</button></div>
+            @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+            {
+                <div class="result error"><b>Refund not approved</b><p>@ErrorMessage</p><small>The API returned a policy or validation exception. No successful decision was recorded.</small></div>
+            }
+            @if (Decision is not null)
+            {
+                <div class="result success"><div class="result-head"><span>✓</span><b>Refund approved</b><span class="pill eligible">HTTP 200</span></div><p>Your refund decision has been processed successfully.</p><div class="result-total"><small>REFUND AMOUNT</small><strong>@Decision.RefundAmount.ToString("C", CultureInfo.GetCultureInfo("en-IN"))</strong></div><div class="result-grid"><div><small>Gross amount</small><b>@Decision.GrossAmount.ToString("C", CultureInfo.GetCultureInfo("en-IN"))</b></div><div><small>Restocking fee (@(Decision.FeeRate * 100)%)</small><b>@Decision.FeeAmount.ToString("C", CultureInfo.GetCultureInfo("en-IN"))</b></div><div><small>Quantity</small><b>@Decision.Quantity</b></div><div><small>Processed (UTC)</small><b>@Decision.ProcessedAtUtc.ToString("u")</b></div></div></div>
+            }
+        </section>
+        <aside class="panel summary-panel">
+            <div class="panel-head"><div><h2>Policy summary</h2><p>Applied by the refund service</p></div><span class="policy-icon">◇</span></div>
+            <div class="summary-line"><span>Refund window</span><b>30 days from delivery</b></div>
+            <div class="summary-line"><span>Non-defective fee</span><b>15%</b></div>
+            <div class="summary-line"><span>Defective fee</span><b>0%</b></div>
+            <div class="summary-line"><span>Digital / final sale</span><b class="danger-text">Not eligible</b></div>
+            <div class="summary-callout"><b>Decision authority</b><p>The UI collects the request only. Eligibility, fee calculation, rounding, refund-window and duplicate checks remain inside the C# domain service.</p></div>
+            <div class="secure-note">▣ &nbsp; Sample data only · No payment is issued</div>
+        </aside>
+    </div>
+</div>
+@code {
+    private string OrderId { get; set; } = "ORD-1001";
+    private string ItemId => Selected.Item;
+    private int Quantity { get; set; } = 1;
+    private bool IsDefective { get; set; }
+    private string IdempotencyKey { get; set; } = NewKey();
+    private bool IsSubmitting { get; set; }
+    private string? ErrorMessage { get; set; }
+    private RefundDecision? Decision { get; set; }
+    private int MaxQuantity => Selected.Quantity;
+    private OrderChoice Selected => Choices.First(x => x.Order == OrderId);
+    private static readonly OrderChoice[] Choices =
+    [
+        new("ORD-1001", "ITEM-1", 5),
+        new("ORD-1002", "ITEM-2", 3),
+        new("ORD-1003", "ITEM-3", 2),
+        new("ORD-1004", "ITEM-4", 1),
+        new("ORD-1005", "ITEM-5", 1)
+    ];
+    protected override void OnInitialized()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        if (query.TryGetValue("order", out var order) && Choices.Any(x => x.Order == order.ToString()))
+            OrderId = order.ToString();
+    }
+    private void OrderChanged()
+    {
+        Quantity = 1;
+        IsDefective = false;
+        ClearResult();
+        IdempotencyKey = NewKey();
+    }
+    private async Task Submit()
+    {
+        ClearResult();
+        if (Quantity < 1 || Quantity > MaxQuantity)
+        {
+            ErrorMessage = $"Quantity must be between 1 and {MaxQuantity}.";
+            return;
+        }
+        IsSubmitting = true;
+        try
+        {
+            Decision = await RefundService.ProcessAsync(
+                new RefundRequest(OrderId, ItemId, Quantity, IsDefective, IdempotencyKey),
+                CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsSubmitting = false;
+        }
+    }
+    private void Reset()
+    {
+        Quantity = 1;
+        IsDefective = false;
+        IdempotencyKey = NewKey();
+        ClearResult();
+    }
+    private void ClearResult()
+    {
+        Decision = null;
+        ErrorMessage = null;
+    }
+    private static string NewKey() => $"ui-{Guid.NewGuid():N}";
+    private sealed record OrderChoice(string Order, string Item, int Quantity);
+}

@@ -1,0 +1,33 @@
+@page "/orders"
+@rendermode InteractiveServer
+<PageTitle>Orders · OrderRefund</PageTitle>
+<div class="page-wrap">
+    <div class="page-heading"><div><div class="eyebrow">ORDER MANAGEMENT</div><h1>Orders</h1><p class="subheading">Browse the sample order catalogue and review refund eligibility.</p></div><a class="primary-btn" href="/refunds">＋ Create refund</a></div>
+    <div class="panel">
+        <div class="panel-head"><div><h2>Order catalogue</h2><p>5 seeded orders · Sample data</p></div><input class="search" placeholder="Search order or item..." @bind="Search" @bind:event="oninput" /></div>
+        <div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>ITEM ID</th><th>UNIT PRICE</th><th>QTY PURCHASED</th><th>PRODUCT TYPE</th><th>REFUND STATUS</th><th></th></tr></thead><tbody>
+        @foreach (var item in Filtered)
+        {
+            <tr><td><b>@item.Order</b></td><td>@item.Item</td><td>@item.Price.ToString("C", CultureInfo.GetCultureInfo("en-IN"))</td><td>@item.Quantity</td><td>@item.Type</td><td><span class="pill @(item.Eligible ? "eligible" : "blocked")">@(item.Eligible ? "Review required" : "Not refundable")</span></td><td><a class="row-action" href="/refunds?order=@item.Order">Review →</a></td></tr>
+        }
+        </tbody></table></div>
+    </div>
+    <div class="notice lower"><span class="notice-icon">ⓘ</span><div><b>Eligibility is authoritative in the API</b><p>Labels here are an at-a-glance guide. The refund service performs the actual policy checks at submission time.</p></div></div>
+</div>
+@code {
+    private string Search { get; set; } = "";
+    private static readonly OrderRow[] Rows =
+    [
+        new("ORD-1001", "ITEM-1", 100m, 5, "Standard", true),
+        new("ORD-1002", "ITEM-2", 10.10m, 3, "Standard", true),
+        new("ORD-1003", "ITEM-3", 49.99m, 2, "Standard", true),
+        new("ORD-1004", "ITEM-4", 25m, 1, "Digital", false),
+        new("ORD-1005", "ITEM-5", 75m, 1, "Final sale", false)
+    ];
+    private IEnumerable<OrderRow> Filtered => Rows.Where(x =>
+        string.IsNullOrWhiteSpace(Search) ||
+        x.Order.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+        x.Item.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
+        x.Type.Contains(Search, StringComparison.OrdinalIgnoreCase));
+    private sealed record OrderRow(string Order, string Item, decimal Price, int Quantity, string Type, bool Eligible);
+}

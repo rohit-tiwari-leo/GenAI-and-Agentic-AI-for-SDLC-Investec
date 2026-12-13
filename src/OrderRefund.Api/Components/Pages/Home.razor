@@ -1,0 +1,37 @@
+@page "/"
+@rendermode InteractiveServer
+<PageTitle>Overview · OrderRefund</PageTitle>
+<div class="page-wrap">
+    <div class="page-heading">
+        <div><div class="eyebrow">MONDAY, OPERATIONS SNAPSHOT</div><h1>Good morning, team <span class="wave">✦</span></h1><p class="subheading">Here’s what’s happening across your order and refund operations.</p></div>
+        <a class="primary-btn" href="/refunds">＋ Create refund</a>
+    </div>
+    <div class="notice"><span class="notice-icon">ⓘ</span><div><b>Training workspace</b><p>This portal uses seeded sample orders and an in-memory refund ledger. Transactions reset when the application restarts.</p></div></div>
+    <section class="metric-grid">
+        <div class="metric-card"><div class="metric-top"><span>Total orders</span><span class="metric-icon blue">▤</span></div><div class="metric-value">1,284</div><div class="metric-foot"><span class="trend">↗ 8.2%</span> <span>vs. previous period</span></div></div>
+        <div class="metric-card"><div class="metric-top"><span>Refund requests</span><span class="metric-icon violet">↗</span></div><div class="metric-value">86</div><div class="metric-foot"><span class="trend">↗ 3.1%</span> <span>vs. previous period</span></div></div>
+        <div class="metric-card"><div class="metric-top"><span>Approved refunds</span><span class="metric-icon green">✓</span></div><div class="metric-value">72</div><div class="metric-foot"><span class="muted">83.7% approval rate</span></div></div>
+        <div class="metric-card"><div class="metric-top"><span>Refund value</span><span class="metric-icon amber">₹</span></div><div class="metric-value">₹48,290</div><div class="metric-foot"><span class="muted">Illustrative sample metric</span></div></div>
+    </section>
+    <div class="content-grid">
+        <section class="panel">
+            <div class="panel-head"><div><h2>Recent orders</h2><p>Sample orders available for refund evaluation</p></div><a href="/orders" class="text-link">View all orders →</a></div>
+            <div class="table-wrap"><table><thead><tr><th>ORDER</th><th>ITEM</th><th>UNIT PRICE</th><th>ELIGIBILITY</th><th></th></tr></thead><tbody>
+                <tr><td><b>ORD-1001</b><small>Customer: Alex Morgan</small></td><td>ITEM-1<small>Standard product</small></td><td>₹100.00</td><td><span class="pill eligible">Eligible</span></td><td><a href="/refunds?order=ORD-1001" class="row-action">Review</a></td></tr>
+                <tr><td><b>ORD-1002</b><small>Customer: Jamie Lee</small></td><td>ITEM-2<small>Standard product</small></td><td>₹10.10</td><td><span class="pill eligible">Eligible</span></td><td><a href="/refunds?order=ORD-1002" class="row-action">Review</a></td></tr>
+                <tr><td><b>ORD-1003</b><small>Customer: Taylor Smith</small></td><td>ITEM-3<small>Standard product</small></td><td>₹49.99</td><td><span class="pill eligible">Eligible</span></td><td><a href="/refunds?order=ORD-1003" class="row-action">Review</a></td></tr>
+                <tr><td><b>ORD-1004</b><small>Customer: Jordan Kim</small></td><td>ITEM-4<small>Digital product</small></td><td>₹25.00</td><td><span class="pill blocked">Digital item</span></td><td><a href="/refunds?order=ORD-1004" class="row-action">Review</a></td></tr>
+                <tr><td><b>ORD-1005</b><small>Customer: Casey Brown</small></td><td>ITEM-5<small>Final-sale product</small></td><td>₹75.00</td><td><span class="pill blocked">Final sale</span></td><td><a href="/refunds?order=ORD-1005" class="row-action">Review</a></td></tr>
+            </tbody></table></div>
+        </section>
+        <section class="panel policy-panel">
+            <div class="panel-head"><div><h2>Refund policy</h2><p>Current business rules</p></div><span class="policy-icon">◇</span></div>
+            <div class="policy-row"><span class="policy-symbol">◷</span><div><b>30-day window</b><small>From delivery date (UTC)</small></div><strong>30 days</strong></div>
+            <div class="policy-row"><span class="policy-symbol">%</span><div><b>Restocking fee</b><small>Non-defective items</small></div><strong>15%</strong></div>
+            <div class="policy-row"><span class="policy-symbol">✓</span><div><b>Defective items</b><small>Restocking fee waived</small></div><strong>0%</strong></div>
+            <div class="policy-row"><span class="policy-symbol">⊘</span><div><b>Restricted items</b><small>Digital and final-sale</small></div><strong>Ineligible</strong></div>
+            <div class="policy-note">Policy is enforced by the existing C# refund domain service. The UI does not duplicate eligibility decisions.</div>
+        </section>
+    </div>
+    <section class="bottom-callout"><div class="callout-icon">✧</div><div><b>Built for responsible AI-assisted engineering</b><p>Use this working application to explore specification-driven development, test generation, agent collaboration and human review.</p></div><span class="callout-tag">BOOTCAMP LAB</span></section>
+</div>

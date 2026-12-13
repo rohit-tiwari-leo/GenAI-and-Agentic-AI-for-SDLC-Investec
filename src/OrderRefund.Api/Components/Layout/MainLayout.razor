@@ -1,0 +1,22 @@
+@inherits LayoutComponentBase
+<div class="shell">
+    <aside class="sidebar">
+        <a class="brand" href="/">
+            <span class="brand-mark">OR</span>
+            <span><strong>OrderRefund</strong><small>OPERATIONS PORTAL</small></span>
+        </a>
+        <div class="nav-label">WORKSPACE</div>
+        <NavLink href="/" Match="NavLinkMatch.All" class="nav-link"><span>▦</span> Overview</NavLink>
+        <NavLink href="/orders" class="nav-link"><span>▤</span> Orders</NavLink>
+        <NavLink href="/refunds" class="nav-link"><span>↗</span> Process a refund</NavLink>
+        <div class="sidebar-bottom">
+            <div class="env-card"><span class="pulse"></span><span><b>Training environment</b><small>Sample data · In-memory</small></span></div>
+            <div class="user"><div class="avatar">TL</div><span><b>Team Lead</b><small>Demo workspace</small></span></div>
+        </div>
+    </aside>
+    <main class="main">
+        <header class="topbar"><div><span class="crumb">OPERATIONS</span><span class="crumb-sep">/</span><span class="crumb-current">Refund management</span></div><div class="top-actions"><span class="status-dot"></span> API connected <span class="top-avatar">TL</span></div></header>
+        @Body
+        <footer class="footer">OrderRefund · SDLC bootcamp reference application <span>Built with ASP.NET Core + Blazor · .NET 8</span></footer>
+    </main>
+</div>
