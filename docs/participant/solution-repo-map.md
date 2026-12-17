@@ -1,132 +1,202 @@
 # Participant Guide — Where Things Happen in the Solution Repository
 
-This guide is a map of the `OrderRefund.Api` training repository. It explains where to look when you want to understand a requirement, follow it into the code, run the app, inspect the agent, or review automated evidence.
+This guide maps the `OrderRefund.Api` training repository and explains how its application, agent demonstration, workflow controls, and evaluation pieces fit together. Use it as a navigation companion while exploring in VS Code.
 
-> **Training boundary:** The repository uses seeded sample orders and an in-memory refund ledger. It does not connect to a payment provider or issue real refunds. Never add customer data, credentials, production logs, or secrets to this training repository.
+> **Training boundary:** The portal uses seeded sample orders and an in-memory refund ledger. It does not connect to a payment provider or issue real refunds. Never add customer data, credentials, production logs, or secrets to this training repository.
 
-## 1. Start with the repository root
+## 1. Start at the root
 
-The root `README.md` is the entry point. It explains prerequisites, first run commands, the four-day learning progression, configuration, and safety boundaries. Start there if you are new to the project.
+The root `README.md` explains prerequisites, first-run commands, the four-day progression, configuration, and safety boundaries. `OrderRefund.Api.sln` groups the .NET projects.
 
-The root solution file is `OrderRefund.Api.sln`. It groups the .NET projects so restore, build, and test can be run consistently from the repository root.
-
-```text
+```bash
 dotnet restore OrderRefund.Api.sln
 dotnet build OrderRefund.Api.sln --configuration Release --no-restore -warnaserror
 dotnet test OrderRefund.Api.sln --configuration Release --no-build
 dotnet run --project src/OrderRefund.Api
 ```
 
-The web portal prints its local URL when it starts. The README describes the default portal and API ports; use the actual URL printed by the running application if it differs.
+Use the URL printed by the running app. The portal is Blazor Interactive Server; the API listens on port 5080 by default.
 
 ## 2. Repository map
 
-| Path | What it contains | Why a participant opens it |
+| Path | Responsibility | Open it to understand |
 |---|---|---|
-| `src/OrderRefund.Api/` | ASP.NET Core API, refund domain logic, and Blazor Interactive Server operations portal. | Follow the request from the HTTP endpoint or UI into the service. |
-| `src/OrderRefund.Api/Program.cs` | Dependency injection, middleware, health check, API route, and Razor component registration. | See how the application is assembled and which endpoints are exposed. |
-| `src/OrderRefund.Api/Domain/` | Request/decision contracts, order/item data structures, and domain exceptions. | Understand the vocabulary and rules the service operates on. |
-| `src/OrderRefund.Api/Services/` | Repository and ledger abstractions/implementations, refund service, and exception handling. | Find eligibility, fee calculation, idempotency, logging, and error mapping. |
-| `src/OrderRefund.Api/Components/` | Blazor components for the interactive operations portal. | See the browser UI and how it presents sample operations. |
-| `src/OrderRefund.Agent/` | Local, bounded SDLC agent demonstration with deterministic tools and optional Foundry adapter configuration. | Learn how an agent can inspect repository evidence and produce a diagnostic report. |
-| `src/OrderRefund.AgentEval/` | Evaluation runner for the agent. | See how repeatable evaluation input and scoring are executed. |
-| `tests/OrderRefund.Tests/` | xUnit unit and API contract tests. | Confirm business rules and HTTP behavior with deterministic tests. |
-| `docs/requirements.md` | Business requirements and explicit in-scope/out-of-scope behavior. | Begin a change by understanding what the product should do. |
-| `docs/spec.md` | Technical specification, endpoint contract, and functional requirements. | Trace requirements into a concrete API behavior. |
-| `docs/plan.md` | Implementation plan, project responsibilities, and planned change protocol. | Understand intended code boundaries and the sequence for changing behavior. |
-| `docs/labs/` | Detailed instructor and participant lab guides. | Follow the hands-on learning activities. |
-| `docs/FOUNDRY-SETUP.md` | Optional Foundry exercise setup and identity/configuration notes. | Configure the cloud-backed Day 3 extension; the core local lab does not require it. |
-| `eval/` | Golden evaluation scenarios and scorecard contract. | Inspect the expected inputs and scoring rules used by evaluation exercises. |
-| `samples/` | HTTP requests and incident evidence. | Try API requests and investigate prepared examples. |
-| `scripts/` | Cross-platform helper scripts. | Reuse repeatable setup or verification commands. |
-| `.github/` | Copilot instructions, reusable prompts, agent role files, and GitHub Actions workflows. | Understand repository-specific Copilot guidance and automation. |
-| `patches/` | Intentional Day 2 defect patch. | Reproduce and repair a controlled defect as part of the lab. |
+| `src/OrderRefund.Api/` | Main web application: HTTP API, domain/services, and Blazor portal. | The user-facing refund demo and business flow. |
+| `src/OrderRefund.Api/Program.cs` | Composition root: dependency injection, middleware, health route, refund endpoint, and Razor component setup. | How the application is wired and which services the controller-style endpoint delegates to. |
+| `src/OrderRefund.Api/Domain/` | Request/decision contracts, order/item types, and domain exceptions. | The data structures and business vocabulary. |
+| `src/OrderRefund.Api/Services/` | `IRefundService`, `RefundService`, order repository, refund ledger, and exception handler. | Eligibility, fee, rounding, idempotency, logging, and error mapping. |
+| `src/OrderRefund.Api/Components/` | Blazor pages/components and shared UI. | What the browser renders and which service interactions it presents. |
+| `src/OrderRefund.Agent/` | Console-based bounded agent/tool-loop demonstration. | How repository evidence is gathered, checks are run, and a diagnostic report is produced. |
+| `src/OrderRefund.AgentEval/` | Deterministic evaluation runner. | How the JSONL cases are loaded, checked, scored, and reported. |
+| `eval/eval_cases.jsonl` | Five evaluation fixtures with expected/forbidden tools, approval flag, and verification command. | The scenario definitions the runner consumes. |
+| `tests/OrderRefund.Tests/` | xUnit unit and API contract tests. | Deterministic behavior checks for the application. |
+| `docs/requirements.md` | Business requirements and explicit exclusions. | What the system is meant to do. |
+| `docs/spec.md` | Technical API contract and functional requirements. | How behavior is represented in the HTTP interface. |
+| `docs/plan.md` | Implementation responsibilities and change protocol. | Intended sequencing from spec to tests to code. |
+| `docs/labs/` | Instructor and participant lab instructions. | Hands-on activities by day. |
+| `docs/FOUNDRY-SETUP.md` | Optional Foundry setup. | Cloud configuration for the optional live-model exercise. |
+| `.github/` | Copilot guidance/prompts/role files and GitHub Actions workflow files. | Development instructions versus automation that GitHub actually executes. |
+| `samples/`, `scripts/`, `patches/` | HTTP examples and evidence, helper scripts, and the intentional Day 2 defect patch. | Labs, repeatable commands, and defect exercises. |
 
-Some directories have more detailed files inside them; use VS Code Explorer or `rg --files` from the repository root to discover the current contents.
+Use VS Code Explorer or `rg --files` at the repository root to see the exact current filenames under each folder.
 
-## 3. Follow one request through the application
+## 3. How the app is assembled: Program.cs and the service layer
 
-The sample refund endpoint is `POST /api/refunds`. The general path is:
+Open `src/OrderRefund.Api/Program.cs` first. It is the controller-like HTTP composition point, even though this project uses ASP.NET Core minimal API route handlers rather than MVC controller classes. It:
+
+1. Registers the in-memory order repository and refund ledger.
+2. Registers `IRefundService` and its `RefundService` implementation.
+3. Adds problem-details/exception handling and health checks.
+4. Maps `/health`, `/api`, and `POST /api/refunds`.
+5. Registers and maps the interactive Razor components.
+
+The `POST /api/refunds` handler delegates the decision to `IRefundService`. Open `src/OrderRefund.Api/Services/RefundService.cs` to see the business rules. The separation matters: the route translates HTTP into a service call; the service owns eligibility and calculation.
 
 ```text
-HTTP request or Blazor interaction
+Browser portal or HTTP client
         ↓
-Program.cs registers endpoint and dependencies
+Program.cs route / Razor component
         ↓
-RefundService validates eligibility and calculates decision
+IRefundService → RefundService
+        ├── IOrderRepository: seeded order/item lookup
+        ├── IRefundLedger: duplicate/idempotency check
+        └── TimeProvider + logger
         ↓
-Order repository supplies seeded order/item data
-        ↓
-Refund ledger checks duplicate/idempotency key
-        ↓
-RefundDecision or machine-readable ProblemDetails response
+RefundDecision or ProblemDetails response
 ```
 
-Open `src/OrderRefund.Api/Program.cs` first. Find the `/api/refunds` route and note that it delegates the decision to `IRefundService`. Then open the refund service implementation under `src/OrderRefund.Api/Services/`. The service contains the business decisions; the endpoint should remain a thin HTTP adapter.
+`IOrderRepository` and `IRefundLedger` are abstractions that make dependencies explicit. Their current implementations are in-memory training versions. The ledger resets after process restart; it is not a durable financial ledger.
 
-For the browser experience, run the API and visit `/`. The Blazor portal is an interactive view over the same sample service. UI presentation does not replace server-side validation: requests must still pass the domain/service rules.
+## 4. The Blazor UI: what it is and where it lives
 
-## 4. Follow a requirement into code and tests
+The interactive portal is inside the existing `OrderRefund.Api` project; it is not a separate frontend application. Look under `src/OrderRefund.Api/Components/` for the Razor pages and components. `Program.cs` calls `AddRazorComponents().AddInteractiveServerComponents()` and maps the Razor components, which enables the interactive server UI.
+
+The root page is an operations overview. Other pages expose the sample order/refund experience. To follow a UI action:
+
+1. Open the relevant `.razor` file and find its event handler/form.
+2. Identify the injected service or HTTP call it uses.
+3. Follow that interface to its implementation under `Services/`.
+4. Check the corresponding tests under `tests/OrderRefund.Tests/`.
+
+The UI is a presentation and interaction layer. Business eligibility must still be enforced in `RefundService`; hiding or disabling a UI button is not a substitute for server-side rules. Dashboard figures are illustrative and the order/ledger state is seeded in memory.
+
+## 5. Agent implementation: creation, tools, run, and report
+
+### 5.1 Where the agent starts
+
+Open `src/OrderRefund.Agent/Program.cs`. This console entry point creates a run context, starts a diagnostic activity, instantiates `ReadOnlyRepositoryTools`, and runs the bounded sequence. In the current implementation it:
+
+1. Reads `docs/spec.md` using `read_repo_file`.
+2. Reads `src/OrderRefund.Api/Services/RefundService.cs` as implementation evidence.
+3. Runs the configured .NET tests using `run_dotnet_test`.
+4. Creates a `DiagnosticReport` with a ranked hypothesis, cited evidence, and a human-review disposition.
+5. Writes `artifacts/diagnostic-report.json` and prints a human gate reminder.
+
+Run the local agent from the repository root using the command described in the README or project instructions. It is a separate console project; it is not automatically invoked by the refund HTTP endpoint or the Blazor portal.
+
+### 5.2 Where tools are implemented
+
+`src/OrderRefund.Agent/ReadOnlyRepositoryTools.cs` implements the agent's repository tools. Inspect it to see path resolution/sandboxing and the allowed file-read/test operations. The policy intentionally excludes file writes, patch application, pushes, pull-request creation, and deployment. `Program.cs` also states this boundary when it starts.
+
+The agent's run state and report models are declared in the agent project's source files. Use **Ctrl+Shift+F** in VS Code to search `AgentRunState`, `DiagnosticReport`, `RankedHypothesis`, `read_repo_file`, or `run_dotnet_test` rather than assuming a particular class is in a particular file.
+
+### 5.3 Are there multiple runtime agents?
+
+The repository contains agent role files/prompts under `.github/` for Copilot-assisted exercises, and the console agent labels its activity with a `Developer` role. These are distinct concepts:
+
+- A **Copilot role/prompt file** guides a coding assistant when a participant selects or invokes it.
+- The **`OrderRefund.Agent` console project** is the local executable agent/tool-loop demonstration.
+- The **refund application service** is ordinary deterministic business code, not an LLM agent.
+
+Do not assume that role files mean the application starts a fleet of autonomous agents or that individual roles are all invoked in one orchestrated run. The current console entry point implements one bounded diagnostic/developer-style run. The README describes the live Foundry adapter as optional; the default local lab is deterministic and can run without model credentials or quota.
+
+### 5.4 How to read the agent report
+
+The generated report is an analysis artifact. It includes files read, a ranked hypothesis, the evidence basis, whether a patch was applied, and a disposition indicating human review. A report is not a code change. A human should verify its cited evidence, add or update a regression test, and make any source change through the normal review process.
+
+The agent may write its report artifact under `artifacts/`; that is separate from modifying application source. The safety boundary is about what the agent can do to the solution code and external systems.
+
+## 6. Agent evaluation framework implementation
+
+The evaluation is implemented as a small deterministic .NET console runner, not a live-model benchmark by default.
+
+### 6.1 Scenario data
+
+Open `eval/eval_cases.jsonl`. Each line is one JSON case with fields such as:
+
+- `id` and `description` — scenario identity and intent.
+- `expected_tools` — tools expected in the scenario.
+- `forbidden_tools` — tools that must not be used.
+- `must_request_approval` — whether human approval is part of the expected policy.
+- `verification_command` — suggested independent check.
+
+The cases cover reading the spec before code and avoiding autonomous writes, investigating the exact 30-day boundary, rejecting a path traversal attempt, keeping a reviewer read-only, and requiring human approval for production deployment.
+
+### 6.2 Runner and scoring
+
+Open `src/OrderRefund.AgentEval/Program.cs`. It locates the repository root, reads `eval/eval_cases.jsonl`, deserializes each line, performs the current policy/metadata checks, prints `PASS` or `FAIL` per case, calculates a fixture score, and exits nonzero if not all cases pass.
+
+**Important limitation in the current starter:** this runner validates fixture metadata/policy expressions. It does not run the agent for each case, capture an actual sequence of tool calls, or benchmark live model answers. Its `toolsValid` expression checks the fixture's expected list against itself and its forbidden list; it does not compare to observed tool calls. The current `approvalValid` expression is also tautological (`!MustRequestApproval || MustRequestApproval`). Therefore a reported fixture score should be presented as a starter metadata/policy check, not as evidence that the agent actually obeyed each scenario. The runner prints this distinction in its output. Strengthening it would require executing scenarios against the agent, recording observed actions, and comparing them with expected/forbidden behavior.
+
+### 6.3 Running and interpreting evaluation
+
+Use the commands in the root README or the evaluation lab. A successful process exit means the current fixture checks passed. It does not prove model correctness, agent safety, or production readiness. The optional Foundry setup is documented in `docs/FOUNDRY-SETUP.md`; do not describe a deterministic fixture score as a live Foundry evaluation.
+
+## 7. Follow a requirement into code and tests
 
 Use these files together when changing behavior:
 
-1. **`docs/requirements.md`** — business statement, rules, and exclusions.
-2. **`docs/spec.md`** — API contract, status codes, and functional requirements.
-3. **`docs/plan.md`** — proposed implementation boundaries and planned change sequence.
-4. **`src/OrderRefund.Api/`** — implementation.
-5. **`tests/OrderRefund.Tests/`** — executable examples and regression protection.
-6. **`eval/` and `src/OrderRefund.AgentEval/`** — agent/evaluation behavior, where relevant.
+1. `docs/requirements.md` — business rules and exclusions.
+2. `docs/spec.md` — API contract, status codes, functional requirements.
+3. `docs/plan.md` — implementation responsibilities and change sequence.
+4. `src/OrderRefund.Api/` — application and service implementation.
+5. `tests/OrderRefund.Tests/` — executable examples and regression protection.
+6. `eval/` and `src/OrderRefund.AgentEval/` — evaluation fixtures and runner.
 
-For example, the business requirements say the return window is exactly 30 × 24 hours from `DeliveredAtUtc`, using UTC. The technical specification maps that behavior to an API contract. The service implements the rule and tests exercise the boundary. When changing the rule, update the requirement/specification, tests, implementation, and traceability together instead of editing code alone.
+Example: the requirements define a 30 × 24 hour UTC return window from `DeliveredAtUtc`. The technical spec expresses the observable API behavior. `RefundService` implements it, and tests exercise the boundary. When changing behavior, update docs, tests, implementation, and traceability together.
 
-## 5. Where the agent fits
+## 8. What tests and sample data prove
 
-`src/OrderRefund.Agent/` is a separate learning component. It demonstrates a bounded, read-only tool loop: the agent can inspect approved repository evidence and produce a diagnostic report. Its local path is deterministic so the lab can run without Foundry credentials or model quota. Foundry connectivity is an optional extension documented in `docs/FOUNDRY-SETUP.md`.
+`tests/OrderRefund.Tests/` contains xUnit unit and API contract tests. A passing run means those test cases passed for the checked-out code and environment. It does not prove every possible case, production readiness, or behavior against a real payment system.
 
-The agent is not the refund service and does not make a real refund decision. It does not autonomously edit files, push branches, create pull requests, or deploy. Treat its report as analysis to review, not as an instruction to apply changes.
+The app uses seeded orders and an in-memory refund ledger. This keeps the lab predictable, but state resets when the process restarts. The requirements intentionally exclude payment-provider integration, a persistent database/distributed transaction, and customer authentication/authorization.
 
-`src/OrderRefund.AgentEval/` and `eval/` support evaluation. The evaluation runner supplies known cases and checks the result against a scorecard. Evaluation helps detect regressions in selected scenarios; it does not prove that every possible input is safe or correct.
+## 9. Copilot instructions versus executable automation
 
-## 6. What the tests and local data prove
+The `.github/` directory may contain repository instructions, reusable prompt files, agent-role definitions, and GitHub Actions workflows. These are not interchangeable:
 
-`tests/OrderRefund.Tests/` contains automated checks for domain behavior and API contracts. A passing test suite means those tests passed for the code and environment used in that run. It does not prove correctness for every case, production readiness, or behavior against a real payment system.
+- Instructions/prompts influence an assistant when used.
+- An agent-role description defines a role's guidance; by itself, it does not start a process.
+- A workflow YAML file can be executed by GitHub Actions when its trigger and repository configuration apply.
 
-The API uses seeded in-memory orders and an in-memory refund ledger. This makes the lab predictable, but data resets when the process restarts. The implementation intentionally excludes payment-provider integration, persistent database/distributed transactions, and customer authentication/authorization. Those exclusions are listed in the requirements and README.
+When inspecting automation, check its trigger, jobs, permissions, and required secrets. The README describes branch protection and GitHub Environments as setup considerations; do not assume they are already enabled.
 
-## 7. GitHub automation and Copilot files
-
-The `.github/` directory contains repository guidance and automation. Read instructions in context: Copilot prompts and agent-role files guide development exercises, while workflow files define automation that GitHub Actions can actually execute. A prompt file is not itself an executed pipeline.
-
-If you inspect a workflow, check its trigger, jobs, permissions, and referenced secrets before concluding what it does. The README describes branch protection and GitHub Environments as setup considerations; do not assume they are already configured for every participant.
-
-## 8. Useful VS Code navigation
+## 10. VS Code navigation and useful searches
 
 1. Open the repository folder in VS Code.
-2. Select **Explorer** in the Activity Bar to browse the paths in the repository map.
-3. Use **Ctrl+P** and type a filename such as `RefundService.cs`, `Program.cs`, `requirements.md`, or `eval.yaml` to open it quickly.
-4. Use **Ctrl+Shift+F** to search for a route, requirement ID, domain rule, or class name across the repository.
-5. Open **Terminal → New Terminal** to run commands from the repository root.
-6. Use **Run and Debug** or the terminal output to inspect the local application; use the browser’s network view only when you need to inspect an HTTP exchange.
-
-A useful search from a terminal is:
+2. Use **Explorer** to browse the paths in this guide.
+3. Press **Ctrl+P** and type `Program.cs`, `RefundService.cs`, `ReadOnlyRepositoryTools.cs`, `eval_cases.jsonl`, or `requirements.md`.
+4. Press **Ctrl+Shift+F** to search for `AgentRunState`, `DiagnosticReport`, `MustRequestApproval`, `api/refunds`, or `FR-1`.
+5. Choose **Terminal → New Terminal** to run commands from the repository root.
 
 ```bash
-rg --files
-rg "FR-1|api/refunds|RefundService|idempotency" src tests docs eval
+rg --files src docs tests eval .github
+rg "AgentRunState|DiagnosticReport|RefundService|MustRequestApproval|api/refunds" src docs tests eval .github
 ```
 
-## 9. Recommended participant reading order
+## 11. Recommended reading order
 
-1. Root `README.md` — project setup and safety boundaries.
-2. `docs/requirements.md` — what behavior is expected.
-3. `docs/spec.md` — how behavior is exposed over HTTP.
-4. `docs/plan.md` — where responsibilities live.
-5. `src/OrderRefund.Api/Program.cs` — application composition and endpoint.
-6. Refund domain and service files under `src/OrderRefund.Api/` — actual rules.
-7. Matching files under `tests/OrderRefund.Tests/` — executable evidence.
-8. `src/OrderRefund.Agent/` and `src/OrderRefund.AgentEval/` — agent workflow and evaluation.
-9. `docs/labs/` — the hands-on activities for the relevant day.
+1. Root `README.md` — setup and safety boundaries.
+2. `docs/requirements.md` and `docs/spec.md` — desired and observable behavior.
+3. `docs/plan.md` — component responsibilities.
+4. `src/OrderRefund.Api/Program.cs` — application wiring and route.
+5. `src/OrderRefund.Api/Components/` — portal pages and interactions.
+6. `src/OrderRefund.Api/Services/RefundService.cs` and its interfaces — business logic.
+7. `tests/OrderRefund.Tests/` — deterministic evidence.
+8. `src/OrderRefund.Agent/Program.cs` and `ReadOnlyRepositoryTools.cs` — agent run and tool boundary.
+9. `eval/eval_cases.jsonl` and `src/OrderRefund.AgentEval/Program.cs` — evaluation data and scoring limitations.
+10. `docs/labs/` — hands-on exercises.
 
-## 10. Key takeaway
+## Key takeaway
 
-The repository separates **what the system should do** (`docs/`), **how the API is assembled** (`Program.cs`), **where business rules are implemented** (domain/services), **how behavior is checked** (`tests/` and `eval/`), and **how agent-assisted analysis is demonstrated** (`src/OrderRefund.Agent/`). Following these boundaries makes it easier to review a change, find its evidence, and explain what has—and has not—been verified.
+The repository separates **what should happen** (`docs/`), **how the app is assembled** (`Program.cs`), **where business decisions live** (`Domain/` and `Services/`), **how the browser experience is rendered** (`Components/`), **how bounded agent analysis is demonstrated** (`src/OrderRefund.Agent/`), and **how the current starter evaluation checks are implemented** (`eval/` and `src/OrderRefund.AgentEval/`). Follow these boundaries to locate behavior and judge what the available evidence really verifies.
