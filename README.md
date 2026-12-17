@@ -107,3 +107,7 @@ The application targets .NET 8 and uses package versions declared in the project
 ## Interactive operations portal
 
 The portal is implemented in Blazor Interactive Server within the existing `OrderRefund.Api` project. It uses C# components and the existing `IRefundService`; business eligibility and refund calculations remain in the domain service. Dashboard KPI figures are illustrative sample metrics. The five order records are seeded in-memory training data, and the refund ledger resets when the process restarts. No payment is issued.
+
+## Participant guides
+
+The participant-facing Day 1 study notes and hands-on labs are available in [docs/participant/day1/](docs/participant/day1/README.md). Start with the [Day 1 guide index](docs/participant/day1/README.md) and complete the guides in numerical order. Each lab includes prompts, commands, expected outcomes and review checkpoints.
